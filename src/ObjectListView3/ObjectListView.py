@@ -1145,6 +1145,8 @@ class ObjectListView(wx.ListCtrl):
         # Not a checkbox column, so just return the image
         imageIndex = column.GetImage(modelObject)
         if isinstance(imageIndex, str):
+            if self.smallImageList is None:
+                return -1
             return self.smallImageList.GetImageIndex(imageIndex)
         else:
             return imageIndex
@@ -1330,10 +1332,11 @@ class ObjectListView(wx.ListCtrl):
             lvi = self.GetItem(rowIndex, subItemIndex)
             if lvi.GetImage() != -1:
                 if self.HasFlag(wx.LC_ICON):
-                    imageWidth = self.normalImageList.GetSize(0)[0]
-                    rect[1] += imageWidth
-                    rect[3] -= imageWidth
-                else:
+                    if self.normalImageList is not None:
+                        imageWidth = self.normalImageList.GetSize(0)[0]
+                        rect[1] += imageWidth
+                        rect[3] -= imageWidth
+                elif self.smallImageList is not None:
                     imageWidth = self.smallImageList.GetSize(0)[0] + 1
                     rect[0] += imageWidth
                     rect[2] -= imageWidth
@@ -1369,7 +1372,10 @@ class ObjectListView(wx.ListCtrl):
             left = right
             right += self.GetColumnWidth(i)
             if scrolledX < right:
-                if (scrolledX - left) < self.smallImageList.GetSize(0)[0]:
+                if (
+                    self.smallImageList is not None
+                    and (scrolledX - left) < self.smallImageList.GetSize(0)[0]
+                ):
                     flag = wx.LIST_HITTEST_ONITEMICON
                 else:
                     flag = wx.LIST_HITTEST_ONITEMLABEL

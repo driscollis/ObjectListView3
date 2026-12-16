@@ -605,5 +605,79 @@ class TestGroupObjectListView(TestObjectListView):
             return attr.GetBackgroundColour()
 
 
+class TestObjectListViewWithoutImageList(wtc.WidgetTestCase):
+
+    def setUp(self):
+        super(TestObjectListViewWithoutImageList, self).setUp()
+
+        panel = wx.Panel(self.frame, -1)
+        self.objectListView = ObjectListView(
+            panel,
+            -1,
+            style=wx.LC_REPORT | wx.SUNKEN_BORDER,
+            sortable=False,
+        )
+        sizerPanel = wx.BoxSizer(wx.VERTICAL)
+        sizerPanel.Add(self.objectListView, 1, wx.ALL | wx.EXPAND, 4)
+        panel.SetSizer(sizerPanel)
+
+        sizerFrame = wx.BoxSizer(wx.VERTICAL)
+        sizerFrame.Add(panel, 1, wx.ALL | wx.EXPAND, 4)
+        self.frame.SetSizer(sizerFrame)
+
+        loadOLV(self.objectListView)
+        self.frame.Layout()
+
+    def testHitTestSubItem(self):
+        self.assertIsNone(self.objectListView.smallImageList)
+        rect = self.objectListView.GetItemRect(0)
+        pt = wx.Point(rect.x + 2, rect.y + rect.height // 2)
+        self.assertEqual(
+            self.objectListView.HitTestSubItem(pt),
+            (0, wx.LIST_HITTEST_ONITEMLABEL, 0),
+        )
+
+    def testGetImageAtWithNamedImage(self):
+        self.assertIsNone(self.objectListView.smallImageList)
+        col = ColumnDefn(
+            "Name", "left", -1, "name", imageGetter=lambda obj: "icon"
+        )
+        self.objectListView.SetColumns([col])
+        self.objectListView.SetObjects(persons)
+        self.assertEqual(self.objectListView.GetImageAt(persons[0], 0), -1)
+
+    def testGetSubItemRectReportView(self):
+        self.assertIsNone(self.objectListView.smallImageList)
+        imgList = wx.ImageList(16, 16)
+        imgList.Add(wx.Bitmap(16, 16))
+        wx.ListCtrl.AssignImageList(
+            self.objectListView, imgList, wx.IMAGE_LIST_SMALL
+        )
+        self.objectListView.SetItemImage(0, 0)
+        self.assertNotEqual(self.objectListView.GetItem(0, 0).GetImage(), -1)
+
+        self.assertEqual(
+            self.objectListView.GetSubItemRect(0, 0, wx.LIST_RECT_LABEL),
+            self.objectListView.GetSubItemRect(0, 0, wx.LIST_RECT_BOUNDS),
+        )
+
+    def testGetSubItemRectIconView(self):
+        self.objectListView.SetSingleStyle(wx.LC_ICON)
+        self.assertIsNone(self.objectListView.normalImageList)
+
+        imgList = wx.ImageList(32, 32)
+        imgList.Add(wx.Bitmap(32, 32))
+        wx.ListCtrl.AssignImageList(
+            self.objectListView, imgList, wx.IMAGE_LIST_NORMAL
+        )
+        self.objectListView.SetItemImage(0, 0)
+        self.assertNotEqual(self.objectListView.GetItem(0, 0).GetImage(), -1)
+
+        self.assertEqual(
+            self.objectListView.GetSubItemRect(0, 0, wx.LIST_RECT_LABEL),
+            self.objectListView.GetSubItemRect(0, 0, wx.LIST_RECT_BOUNDS),
+        )
+
+
 if __name__ == '__main__':
     unittest.main()
